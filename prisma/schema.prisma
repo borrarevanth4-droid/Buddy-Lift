@@ -1,0 +1,461 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─── User Entity ───────────────────────────────────────────────────────
+model User {
+  id                   String    @id @default(uuid())
+  fullName             String    @db.VarChar(255)
+  email                String    @unique @db.VarChar(255)
+  passwordHash         String?   @db.Text
+  avatarUrl            String?   @db.Text
+  phoneNumber          String?   @unique @db.VarChar(20)
+  designation          String?   @db.VarChar(255)
+  currentCompany       String?   @db.VarChar(255)
+  location             String?   @db.VarChar(255)
+  linkedinUrl          String?   @unique @db.VarChar(500)
+  skills               Json? // JSON array: ["React","Node.js","TypeScript"]; the skills used for matching
+  pastSkills           Json? // skills the member used before but doesn't want jobs in; never matched
+  resumeFileUrl        String?   @db.Text
+  resumeParsed         Boolean   @default(false)
+  yearsOfExperience    Int?
+  isLegacyMember       Boolean   @default(false)
+  isEliteMember        Boolean   @default(false)
+  membershipExpiry     DateTime?
+  firstLoginAt         DateTime?
+  invitationCode       String?   @unique @db.VarChar(20)
+  invitedByCode        String?   @db.VarChar(20)
+  isVerified           Boolean   @default(false)
+  isBlocked            Boolean   @default(false)
+  role                 Role      @default(INVITED)
+  // Set when the member proves they own the email (register → verify-otp). Admin approval is isVerified.
+  emailVerifiedAt      DateTime?
+  // When an admin approved the account (isVerified). NULL for accounts approved before it was recorded.
+  approvedAt           DateTime?
+  // Price an admin set for this member, in paise (at least ₹1). NULL = the standard price.
+  membershipPricePaise Int?
+  // Soft delete: the account can no longer sign in, but other members' records stay intact.
+  deletedAt            DateTime?
+  /// Set when an admin rejects the access request; the person sees "not accepted" at login.
+  rejectedAt           DateTime?
+  /// How they joined: SIGN_UP, INVITE_LINK, INVITE_CODE or ADMIN_ADDED (null on older accounts).
+  joinedVia            String?   @db.VarChar(20)
+  // Bumped on logout and password change; session tokens carry it, so older tokens stop working.
+  sessionVersion       Int       @default(0)
+  // Storage key of the private resume file; resumeFileUrl now only holds the original file name.
+  resumeFileKey        String?   @db.Text
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  // Relationships
+  postedJobs           Job[]
+  applications         Application[]
+  feedbacks            Feedback[]
+  payments             Payment[]
+  matchInsights        MatchInsight[]
+  passwordSetupTokens  PasswordSetupToken[]
+  linkReports          JobLinkReport[]
+  contactMessages      ContactMessage[]
+  logs                 UserLog[]
+  emailLogs            EmailLog[]
+  discountCodesCreated DiscountCode[]
+
+  @@index([email])
+  @@index([invitationCode])
+  @@index([approvedAt])
+  @@map("users")
+}
+
+// ─── Job Entity ────────────────────────────────────────────────────────
+model Job {
+  id              String       @id @default(uuid())
+  title           String       @db.VarChar(255)
+  companyName     String       @default("") @db.VarChar(255) // "" when the poster didn't give one
+  companyLogoUrl  String?      @db.Text
+  location        String?      @db.VarChar(255)
+  workType        WorkType     @default(REMOTE)
+  referralType    ReferralType @default(DIRECT_VOUCHER)
+  externalJobUrl  String?      @db.Text
+  // A contact email written in the posting ("send your CV to hr@acme.com"); not the poster's own email.
+  contactEmail    String?      @db.VarChar(254)
+  applyClickCount Int          @default(0)
+  salaryRange     String?      @db.VarChar(255)
+  experienceRange String?      @db.VarChar(255)
+  jobDescription  String?      @db.Text
+  tags            Json? // JSON array: ["React","TypeScript","Fintech"]
+  skillsRequired  Json? // required skills (lib/extract.js); tags holds required + nice-to-have
+  minExperience   Int?
+  // Lower-case canonical skills (required + nice-to-have); GIN-indexed so the feed fetches only jobs
+  // that share a skill with the member.
+  skillKeys       String[]     @default([])
+  isActive        Boolean      @default(true)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  // Relationships
+  postedById    String
+  postedBy      User            @relation(fields: [postedById], references: [id], onDelete: Cascade)
+  applications  Application[]
+  matchInsights MatchInsight[]
+  linkReports   JobLinkReport[]
+
+  @@index([isActive])
+  @@index([isActive, createdAt(sort: Desc)]) // the feed: open jobs, newest first
+  @@index([postedById])
+  @@index([skillKeys], type: Gin)
+  @@map("jobs")
+}
+
+// ─── Application Entity ────────────────────────────────────────────────
+model Application {
+  id                    String                 @id @default(uuid())
+  jobId                 String
+  applicantId           String
+  referrerId            String // Explicitly stored for privacy-isolated queries
+  status                Status                 @default(APPLIED)
+  resumeFileUrl         String?                @db.Text
+  // Storage key of the private resume file attached to this application.
+  resumeFileKey         String?                @db.Text
+  externalApplyResponse ExternalApplyResponse?
+  aiMatchPercentage     Int?
+  aiMissingSkills       Json? // ["Go","Kubernetes"]
+  aiStrongSkills        Json?
+  aiInsightSummary      String?                @db.Text
+  experienceGap         String?                @db.Text
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+
+  // Relationships
+  job       Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  applicant User @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, applicantId])
+  @@index([applicantId])
+  @@index([referrerId])
+  @@index([jobId])
+  @@index([status])
+  @@map("applications")
+}
+
+// ─── Invitation Entity ─────────────────────────────────────────────────
+model Invitation {
+  id          String   @id @default(uuid())
+  email       String   @db.VarChar(255)
+  code        String   @unique @db.VarChar(20)
+  isUsed      Boolean  @default(false)
+  /// The member who sent it; null = an admin (or sent before this was recorded).
+  invitedById String?
+  createdAt   DateTime @default(now())
+
+  @@index([email])
+  @@index([code])
+  @@map("invitations")
+}
+
+// ─── OTP Cache Entity ──────────────────────────────────────────────────
+model OtpCache {
+  id        String   @id @default(uuid())
+  email     String   @unique @db.VarChar(255)
+  // HMAC of the code; the plain code is never stored.
+  codeHash  String   @db.Text
+  // Wrong guesses so far; the code is invalidated after 5.
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@map("otp_cache")
+}
+
+// ─── Feedback Entity ───────────────────────────────────────────────────
+model Feedback {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject   String   @db.VarChar(255)
+  message   String   @db.VarChar(2000)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("feedbacks")
+}
+
+// ─── Invite Request Entity ─────────────────────────────────────────────
+model InviteRequest {
+  id        String              @id @default(uuid())
+  email     String              @db.VarChar(255)
+  fullName  String              @db.VarChar(255)
+  message   String?             @db.Text
+  status    InviteRequestStatus @default(PENDING)
+  createdAt DateTime            @default(now())
+
+  @@index([email])
+  @@map("invite_requests")
+}
+
+// ─── Rate Limit ────────────────────────────────────────────────────────
+// Fixed-window counters shared by every serverless instance.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@map("rate_limits")
+}
+
+// ─── Payment ───────────────────────────────────────────────────────────
+// One row per Razorpay order; membership is granted once, when the signature checks out.
+model Payment {
+  id                String        @id @default(uuid())
+  userId            String
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  razorpayOrderId   String        @unique
+  razorpayPaymentId String?       @unique
+  amountPaise       Int
+  currency          String        @default("INR")
+  status            PaymentStatus @default(CREATED)
+  createdAt         DateTime      @default(now())
+  paidAt            DateTime?
+  // Discount code used for this order, and how much it took off the list price (amountPaise is what was charged).
+  discountCodeId    String?
+  discountCode      DiscountCode? @relation(fields: [discountCodeId], references: [id], onDelete: SetNull)
+  discountPaise     Int           @default(0)
+  // The member's price before the coupon (their own price if an admin set one).
+  listPaise         Int?
+  // upi / card / netbanking / wallet / emi / paylater (from Razorpay), FREE_CODE or TEST.
+  method            String?       @db.VarChar(20)
+  // Bank, wallet or card network. Never a card number or UPI ID.
+  methodDetail      String?       @db.VarChar(60)
+
+  @@index([userId])
+  @@index([status, paidAt])
+  @@index([discountCodeId])
+  @@map("payments")
+}
+
+// ─── Discount Code ─────────────────────────────────────────────────────
+// Created by admins; a member types it on /membership. PERCENT: value is 1-100 (% off). FIXED: value is
+// rupees off. Each member can use a code once; maxUses/expiresAt/allowedEmails/isActive limit it further.
+model DiscountCode {
+  id            String       @id @default(uuid())
+  code          String       @unique @db.VarChar(30)
+  type          DiscountType
+  value         Int
+  maxUses       Int?
+  usedCount     Int          @default(0)
+  expiresAt     DateTime?
+  allowedEmails String[]     @default([])
+  isActive      Boolean      @default(true)
+  note          String?      @db.VarChar(200)
+  createdById   String?
+  createdBy     User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  payments      Payment[]
+
+  @@map("discount_codes")
+}
+
+// ─── Match Insight ─────────────────────────────────────────────────────
+// Cached AI text for a member/job pair in the feed. The match score is computed on every request;
+// only the AI-written summary/suggestion/experience gap is cached, keyed by a hash of its inputs.
+model MatchInsight {
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId         String
+  job           Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  inputHash     String
+  /// AI match score 0-100 and its parts { skills, role, experience, location } (lib/aiMatch.js).
+  score         Int?
+  parts         Json?
+  summary       String   @default("") @db.Text
+  suggestion    String   @default("") @db.Text
+  experienceGap String   @default("") @db.Text
+  computedAt    DateTime @default(now())
+
+  @@id([userId, jobId])
+  @@map("match_insights")
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────
+enum Role {
+  USER
+  LEGACY
+  INVITED
+  ADMIN
+}
+
+enum WorkType {
+  REMOTE
+  HYBRID
+  ONSITE
+}
+
+enum ReferralType {
+  DIRECT_VOUCHER
+  PORTAL_SUBMISSION
+  INFORMATION_LEAD
+}
+
+enum Status {
+  APPLIED
+  RESUME_SHORTLISTED
+  SELECTED
+  REJECTED
+  CLICKED_APPLY
+  JOB_ACHIEVED
+  NOT_SELECTED
+}
+
+enum ExternalApplyResponse {
+  GOT_INTERVIEW
+  REJECTED
+  NO_RESPONSE
+  JOB_ACHIEVED
+  NOT_SELECTED
+}
+
+enum PaymentStatus {
+  CREATED
+  PAID
+}
+
+enum DiscountType {
+  PERCENT
+  FIXED
+}
+
+enum InviteRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// One-time "set your password" links emailed to members an admin added. Only a hash of the
+/// token is stored; links expire and work once.
+model PasswordSetupToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@map("password_setup_tokens")
+}
+
+/// "Job / link expired" reports on external jobs, one per member per job. The poster sees "Needs review"
+/// until they confirm the link works, change it, or close the job.
+model JobLinkReport {
+  id         String   @id @default(uuid())
+  jobId      String
+  job        Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  reporterId String
+  reporter   User     @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([jobId, reporterId])
+  @@index([jobId])
+  @@map("job_link_reports")
+}
+
+/// "Contact us" messages: from the login page (userId null) or from a signed-in member. Admins read them.
+model ContactMessage {
+  id        String    @id @default(uuid())
+  name      String    @db.VarChar(120)
+  email     String    @db.VarChar(255)
+  message   String    @db.VarChar(2000)
+  userId    String?
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([createdAt])
+  @@map("contact_messages")
+}
+
+/// Activity log admins see on a member: sign-ins, password changes, payments, admin actions.
+/// Never holds passwords, tokens, codes or IP addresses. actorId is the admin who acted, if any.
+model UserLog {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action    String   @db.VarChar(40)
+  detail    String?  @db.VarChar(200)
+  device    String?  @db.VarChar(80)
+  actorId   String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("user_logs")
+}
+
+/// Every email the app sends, or decided not to send and why ("Account removed", "Too many requests").
+/// Holds no codes, links or message text; the address only masked (ab****@gmail.com). Kept 90 days.
+model EmailLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  kind      String   @db.VarChar(60)
+  status    String   @db.VarChar(12)
+  reason    String?  @db.VarChar(200)
+  toMasked  String   @db.VarChar(80)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("email_logs")
+}
+
+/// Unexpected server errors (500s), for the admin Errors log. Path without query string; message
+/// shortened and with email addresses removed. Kept 90 days.
+model ErrorLog {
+  id        String   @id @default(uuid())
+  method    String   @db.VarChar(8)
+  path      String   @db.VarChar(200)
+  message   String   @db.VarChar(300)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("error_logs")
+}
+
+/// App-wide switches an admin can change, one row per key (e.g. approval_required = "true").
+model AppSetting {
+  key       String   @id @db.VarChar(60)
+  value     String   @db.VarChar(200)
+  updatedAt DateTime @updatedAt
+
+  @@map("app_settings")
+}
+
+/// One row per step of a workflow (resume read, job posted, match viewed, applied, forwarded…), for
+/// the admin's Workflow analytics: counts by time, experience band, location and referral type.
+/// Holds no names, emails or text: only ids, the step and the slicing fields.
+model WorkflowEvent {
+  id           String   @id @default(uuid())
+  stage        String   @db.VarChar(40)
+  userId       String?
+  jobId        String?
+  yearsBand    String   @default("unknown") @db.VarChar(10)
+  location     String   @default("Unknown") @db.VarChar(100)
+  referralType String?  @db.VarChar(30)
+  /// How the data was read: "ai" or "rules" (null for steps that read nothing).
+  source       String?  @db.VarChar(10)
+  createdAt    DateTime @default(now())
+
+  @@index([stage, createdAt])
+  @@index([createdAt])
+  @@map("workflow_events")
+}
