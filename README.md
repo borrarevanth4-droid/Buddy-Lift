@@ -18,8 +18,7 @@
 
 > **This branch is the version running at [buddylift.in](https://buddylift.in).** The newer version,
 > with AI resume and job-post reading, AI match scores and Google sign-in, is on the
-> [`main`](https://github.com/borrarevanth4-droid/Buddy-Lift/tree/main) branch. Snapshot of code
-> developed in a shared repository.
+> [`main`](https://github.com/borrarevanth4-droid/Buddy-Lift/tree/main) branch.
 
 ## Key features
 
