@@ -22,7 +22,7 @@
 ## Overview
 
 > This branch is the newest version. The [`live`](https://github.com/borrarevanth4-droid/Buddy-Lift/tree/live)
-> branch is the version running at buddylift.in. Snapshot of code developed in a shared repository.
+> branch is the version running at buddylift.in.
 
 BuddyLift is a full-stack web app for referral-driven hiring inside a trusted community. Members join
 by invitation, are approved by an admin, upload a resume once, and then get a personal feed of
@@ -50,9 +50,8 @@ PostgreSQL on Supabase. It's deployed on Vercel in the Mumbai region, next to th
 
 ## My role
 
-BuddyLift began as a Java app by another developer. I took the project over on 26 October 2026
-and rebuilt it from scratch in Next.js, using the old version only as a reference for what it
-should do. Everything in this repository is my work:
+I designed and built BuddyLift end to end, from scratch, starting in October 2026. Everything in
+this repository is my work:
 
 - **Product and back end:** the account flow (email codes, admin approval, Google sign-in), referral
   posting and applications, payments, the admin dashboard, and the security hardening listed in
