@@ -6,9 +6,21 @@
  */
 import { ALIASES, MAX_ALIAS_WORDS, SKILLS, phraseKey, tokenize } from '@/lib/skillTaxonomy';
 
+// Email addresses and links name no skills ("hr@acme.com", "careers.java-shop.com"): left out.
+const EMAILS_AND_LINKS = /\S+@\S+|\bhttps?:\/\/\S+|\bwww\.\S+/gi;
+// "No Java required", "without Python", "Java is not required": the skill is ruled out, not asked for.
+const NEGATED_BEFORE = new Set(['no', 'not', 'without', 'non']);
+const NOT_NEEDED_AFTER = /^(?:is |are )?(?:not|isn't|aren't) (?:required|needed|necessary|mandatory)\b|^(?:not required|not needed)\b/;
+
+function negated(tokens, m) {
+  if (NEGATED_BEFORE.has(tokens[m.start - 1])) return true;
+  return NOT_NEEDED_AFTER.test(tokens.slice(m.end, m.end + 4).join(' '));
+}
+
 /** Canonical skills mentioned in the text, in order of first mention. */
 export function extractSkills(text) {
-  return [...new Set(skillMentions(tokenize(text)).map((m) => m.name))];
+  const tokens = tokenize(String(text || '').replace(EMAILS_AND_LINKS, ' '));
+  return [...new Set(skillMentions(tokens).filter((m) => !negated(tokens, m)).map((m) => m.name))];
 }
 
 /** Every skill mention in a token list: { name, start, end } (token positions, end exclusive). */
@@ -122,8 +134,8 @@ export function extractJobSkills(title, description) {
     if (kind) continue; // nothing but the heading on this line
     if (labelKind) trimmed = bare.slice(colon + 1);
     const target = optionalSection || OPTIONAL_INLINE.test(trimmed) ? preferred : required;
-    const tokens = tokenize(trimmed);
-    const mentions = skillMentions(tokens);
+    const tokens = tokenize(trimmed.replace(EMAILS_AND_LINKS, ' '));
+    const mentions = skillMentions(tokens).filter((m) => !negated(tokens, m));
     mentions.forEach((m, i) => {
       // "Angular or React": the first is required, the alternatives only nice-to-have.
       const prev = mentions[i - 1];

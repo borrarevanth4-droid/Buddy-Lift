@@ -81,6 +81,8 @@ export const updateJobSchema = z.object({
   experienceRange: optionalText().optional(),
   jobDescription: optionalText(20000).optional(),
   isActive: z.boolean().optional(),
+  // The poster's own skills; when left out, the job's current required skills are kept.
+  skills: z.array(z.string().trim().min(1).max(50)).max(30).optional(),
 });
 
 export const isBlank = (v) => v == null || String(v).trim() === '';

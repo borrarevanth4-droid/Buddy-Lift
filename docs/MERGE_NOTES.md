@@ -9,7 +9,9 @@ The security model, in brief:
 - **Rate limits** on sign-in, codes, uploads and AI reads.
 - **Privacy:** resumes are stored privately and served only to their owner and the referrer they
   applied to; a job poster's contact details never appear in feed responses; API responses are built
-  through mappers, never raw database rows; the AI sees no names, emails or phone numbers.
+  through mappers, never raw database rows. For match scoring the AI sees only skills, years,
+  role and city; resume text (which includes the member's contact details) is sent to Gemini only
+  to fill in their own profile.
 - **Payments:** Razorpay signatures are verified on the server, and mock payments are refused in
   production.
 - **Secrets** live only in environment variables, never in the code.

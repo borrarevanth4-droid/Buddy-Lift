@@ -6,7 +6,7 @@ vi.mock('@/lib/db', () => ({
     user: {
       findUnique: vi.fn(async () => state.user),
       create: vi.fn(async ({ data }) => { state.created = { id: 'new1', isBlocked: false, ...data }; return state.created; }),
-      update: vi.fn(async ({ data }) => { state.updated = { ...state.user, ...data }; return state.updated; }),
+      update: vi.fn(async ({ data }) => { state.updated = { ...(state.updated || state.user || state.created), ...data }; return state.updated; }),
     },
   },
 }));
@@ -36,6 +36,16 @@ describe('Continue with Google', () => {
     state.approvalRequired = false;
     const user = await userForGoogle(g());
     expect(user.isVerified).toBe(true);
+  });
+
+  it('an unverified sign-up taken over with Google loses the password someone else may have set', async () => {
+    state.approvalRequired = false;
+    state.user = { id: 'u9', email: 'a@b.com', role: 'INVITED', isVerified: false, emailVerifiedAt: null, isBlocked: false, passwordHash: 'h', sessionVersion: 0 };
+    await userForGoogle(g());
+    const { default: prisma } = await import('@/lib/db');
+    const takeover = prisma.user.update.mock.calls.map(([arg]) => arg.data).find((d) => 'passwordHash' in d);
+    expect(takeover).toMatchObject({ passwordHash: null, sessionVersion: { increment: 1 } });
+    expect(takeover.emailVerifiedAt).toBeInstanceOf(Date);
   });
 
   it('keeps the invite code from the invite link', async () => {

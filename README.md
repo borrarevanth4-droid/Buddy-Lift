@@ -14,7 +14,7 @@
   <img alt="React 18" src="https://img.shields.io/badge/React-18-149eca">
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-Prisma%205-336791">
   <img alt="Gemini" src="https://img.shields.io/badge/AI-Google%20Gemini-4285F4">
-  <img alt="Tests" src="https://img.shields.io/badge/unit%20tests-214%20passing-2EC4B6">
+  <img alt="Tests" src="https://img.shields.io/badge/unit%20tests-224%20passing-2EC4B6">
 </p>
 
 ---
@@ -31,6 +31,40 @@ a job poster) and receive applications from matching members. The referrer decid
 
 It's built as one Next.js 15 application (App Router pages and API routes together), backed by
 PostgreSQL on Supabase. It's deployed on Vercel in the Mumbai region, next to the database.
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/feed.jpg" alt="Feed: referrals ranked by match score" width="49%">
+  <img src="docs/screenshots/job-match.jpg" alt="Job details with the match breakdown" width="49%">
+</p>
+<p align="center">
+  <img src="docs/screenshots/post-referral.jpg" alt="Post a Referral, with auto-fill from a photo" width="49%">
+  <img src="docs/screenshots/dark-mode.jpg" alt="Dark mode" width="49%">
+</p>
+<p align="center">
+  <img src="docs/screenshots/mobile.jpg" alt="Phone layout" width="32%">
+</p>
+
+<sub>From the test environment, with test accounts only.</sub>
+
+## My role
+
+BuddyLift began as a Java app by another developer. I took the project over on 26 October 2026
+and rebuilt it from scratch in Next.js, using the old version only as a reference for what it
+should do. Everything in this repository is my work:
+
+- **Product and back end:** the account flow (email codes, admin approval, Google sign-in), referral
+  posting and applications, payments, the admin dashboard, and the security hardening listed in
+  `docs/MERGE_NOTES.md`.
+- **Matching and AI:** rule-based skill extraction and match scoring, Gemini resume and poster
+  reading with the rules as a fallback, and AI match scores that are worked out only when a job or
+  profile changes.
+- **Front end:** the feed, Post a Referral flow, phone layout, dark mode and installable app.
+- **Operations:** Supabase and Vercel setup, the separate test environment, email providers and DNS.
+
+I used AI coding assistants (Claude Code) throughout, to write and review code; I decided what to
+build, checked the changes, and tested them on the test site before anything went live.
 
 ## Key features
 
@@ -104,7 +138,7 @@ PostgreSQL (Supabase) via Prisma 5        Cloudinary (private resumes)   Zoho / 
 | Data | PostgreSQL (Supabase), Prisma 5, 21 migrations |
 | AI and documents | Google Gemini (Flash-Lite), tesseract.js OCR, unpdf (pdf.js) |
 | Integrations | Google OAuth, Razorpay, Cloudinary, Zoho and Brevo email, LinkedIn |
-| Quality | Vitest (214 unit tests), end-to-end suite, production build checked on every change |
+| Quality | Vitest (224 unit tests), end-to-end suite; tests and a production build are run before every deploy |
 | Hosting | Vercel (Mumbai region) |
 
 ## Run it locally

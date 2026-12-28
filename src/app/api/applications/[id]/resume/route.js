@@ -14,6 +14,9 @@ export const GET = handle(async (request, { params }) => {
     applicant: { select: { resumeFileKey: true, resumeFileUrl: true } },
   });
   if (response) return response;
+  // A click on "Apply on company site" only counts the click: the member applied elsewhere and
+  // shared nothing with the poster, so no resume is served (same answer as a missing one).
+  if (app.status === 'CLICKED_APPLY') return errorJson(404, 'No resume is available for this application.', 'NO_RESUME');
 
   // The application's own resume first, then the applicant's profile resume (as v2 did).
   let bytes = null;

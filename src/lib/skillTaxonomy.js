@@ -43,7 +43,7 @@ const ENTRIES = [
   // Frontend
   ['HTML', 'frontend', 'html|html5', '', ''],
   ['CSS', 'frontend', 'css|css3', '', ''],
-  ['Sass', 'frontend', 'sass|scss|less', 'CSS', ''],
+  ['Sass', 'frontend', 'sass|scss|less.js|lesscss', 'CSS', ''], // not bare "less": "less than 30 days"
   ['Tailwind CSS', 'frontend', 'tailwind|tailwindcss|tailwind css', 'CSS', 'Bootstrap'],
   ['Bootstrap', 'frontend', 'bootstrap', 'CSS', 'Tailwind CSS'],
   ['React', 'frontend', 'react|reactjs|react.js|react js|react hooks', 'JavaScript', 'Vue.js|Angular'],
@@ -246,7 +246,7 @@ const ENTRIES = [
   ['Sales', 'business', 'sales|b2b sales|inside sales|business development|lead generation|account management|crm', '', ''],
   ['Customer Success', 'business', 'customer success|customer support|customer service|client relationship', '', ''],
   ['Operations', 'business', 'operations management|supply chain|logistics|procurement|vendor management', '', ''],
-  ['Recruitment', 'business', 'recruitment|recruiting|talent acquisition|sourcing|hr|human resources', '', ''],
+  ['Recruitment', 'business', 'recruitment|recruiting|talent acquisition|sourcing|human resources|hr generalist|hr operations|hr management|hr executive|hr recruiter', '', ''],
   ['Digital Marketing', 'marketing', 'digital marketing|performance marketing|google ads|facebook ads|meta ads|sem|ppc|email marketing', '', 'SEO'],
   ['SEO', 'marketing', 'seo|search engine optimization|search engine optimisation|generative engine optimization|answer engine optimization|ai seo', '', 'Digital Marketing'],
   ['Content Writing', 'marketing', 'content writing|copywriting|content marketing|technical writing|blogging', '', ''],

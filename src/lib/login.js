@@ -29,10 +29,13 @@ export function assertCanSignIn(user) {
   if (user.rejectedAt) {
     throw new HttpError(403, 'Your request to join BuddyLift was not accepted. If you think this is a mistake, please contact the admin.', 'ACCOUNT_REJECTED');
   }
+  // Even an approved account: approval doesn't prove the email belongs to whoever set the password.
+  // (Admins are created by the seed script, which verifies them; members an admin added verify by
+  // setting their password from the emailed link or Forgot password.)
+  if (!user.emailVerifiedAt && user.role !== 'ADMIN') {
+    throw new HttpError(403, 'Please verify your email with the code we sent before logging in.', 'UNVERIFIED_EMAIL');
+  }
   if (!user.isVerified) {
-    if (!user.emailVerifiedAt) {
-      throw new HttpError(403, 'Please verify your email with the code we sent before logging in.', 'UNVERIFIED_EMAIL');
-    }
     throw new HttpError(403, 'Your account is pending admin approval. You can sign in once an admin approves it.', 'ACCOUNT_PENDING');
   }
 }

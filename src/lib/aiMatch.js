@@ -29,7 +29,12 @@ const ONE_SEEKER = `You score how well one job seeker fits each job. One entry p
 const ONE_JOB = `You score how well each job seeker fits one job. One entry per seeker, "i" as given.\n${RULES}`;
 
 const sha = (text) => createHash('sha256').update(text).digest('hex').slice(0, 32);
-const clamp = (n) => (Number.isFinite(Number(n)) ? Math.max(0, Math.min(100, Math.round(Number(n)))) : null);
+// A number (or a numeric string) from the AI, kept to 0-100. Anything else, including null, "" and
+// true (which Number() would turn into 0 or 1), is no score at all, not 0.
+const clamp = (n) => {
+  const v = typeof n === 'number' ? n : typeof n === 'string' && n.trim() !== '' ? Number(n) : NaN;
+  return Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : null;
+};
 
 /** The short profile the AI sees. */
 export function aiProfile(user) {
@@ -50,8 +55,12 @@ const jobFacts = (job) => ({
   about: String(job.jobDescription || '').replace(/\s+/g, ' ').slice(0, JOB_TEXT),
 });
 
-/** Changes whenever the profile or the job changes, so a stale score is never reused. */
-export const inputHash = (profile, job) => sha(`${JSON.stringify(profile)}|${job.id}|${new Date(job.updatedAt).getTime()}`);
+/**
+ * Changes whenever what the AI sees changes (the profile, or the job facts it is sent), so a stale
+ * score is never reused. Built from the job's content, not its updatedAt: counters such as
+ * applyClickCount also move updatedAt, and a click must not throw away everyone's scores.
+ */
+export const inputHash = (profile, job) => sha(`${JSON.stringify(profile)}|${job.id}|${JSON.stringify(jobFacts(job))}`);
 
 /** Whether a member has enough on their profile to score. */
 export const canScore = (profile) => profile.skills.length > 0 || Boolean(profile.role);

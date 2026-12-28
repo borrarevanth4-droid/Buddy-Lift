@@ -2,7 +2,8 @@ import prisma from '@/lib/db';
 import { requireUser } from '@/lib/auth';
 import { errorJson, handle, json, parseId, parseJson } from '@/lib/http';
 import { extractJobRequirements } from '@/lib/extract';
-import { jobSkillFields, updateJobSchema } from '@/lib/jobs';
+import { jobSkillFields, updateJobSchema, withPosterSkills } from '@/lib/jobs';
+import { toList } from '@/lib/skills';
 import { posterSelect, toJobView } from '@/lib/mappers';
 import { rateLimit } from '@/lib/rate-limit';
 import { after } from 'next/server';
@@ -40,8 +41,20 @@ export const PUT = handle(async (request, { params }) => {
   const data = await parseJson(request, updateJobSchema);
   if (data.title !== undefined || data.jobDescription !== undefined || data.experienceRange !== undefined) {
     const merged = { ...current, ...data };
-    Object.assign(data, jobSkillFields(extractJobRequirements({ title: merged.title, description: merged.jobDescription, experienceRange: merged.experienceRange })));
+    // The required skills the job already has (the poster's own come first) are kept: the edit form
+    // doesn't send them, and re-reading only the description used to drop the ones added by hand.
+    const posterSkills = data.skills ?? toList(current.skillsRequired);
+    Object.assign(data, jobSkillFields(withPosterSkills(
+      extractJobRequirements({ title: merged.title, description: merged.jobDescription, experienceRange: merged.experienceRange }),
+      posterSkills,
+    )));
+  } else if (data.skills !== undefined) {
+    Object.assign(data, jobSkillFields(withPosterSkills(
+      extractJobRequirements({ title: current.title, description: current.jobDescription, experienceRange: current.experienceRange }),
+      data.skills,
+    )));
   }
+  delete data.skills;
 
   const job = await prisma.job.update({ where: { id }, data, include: { postedBy: { select: posterSelect } } });
   // A new link answers "link expired" reports about the old one.

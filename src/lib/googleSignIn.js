@@ -37,7 +37,13 @@ export async function userForGoogle({ email, emailVerified, name }, { inviteCode
     await markInvitationUsed(user.invitedByCode, email);
     await logUser(user.id, 'SIGNED_UP', { device: false, detail: 'With Google' });
   } else if (!user.emailVerifiedAt) {
-    user = await prisma.user.update({ where: { id: user.id }, data: { emailVerifiedAt: new Date() } });
+    // The account was never verified, so its password may have been set by someone else using this
+    // email. The inbox owner (proved by Google) takes it over: that password stops working and any
+    // session made with it ends. They can set their own with Forgot password.
+    user = await prisma.user.update({
+      where: { id: user.id },
+      data: { emailVerifiedAt: new Date(), passwordHash: null, sessionVersion: { increment: 1 } },
+    });
     await markInvitationUsed(user.invitedByCode, email);
   }
 

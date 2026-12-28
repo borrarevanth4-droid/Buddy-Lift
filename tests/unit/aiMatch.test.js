@@ -74,8 +74,17 @@ describe('AI match scores', () => {
     const j = job('j1');
     state.rows = [{ jobId: 'j1', inputHash: inputHash(p, j), score: 77, parts: { skills: 80 } }];
     expect((await savedScores('u1', p, [j])).get('j1').score).toBe(77);
-    expect((await savedScores('u1', p, [job('j1', { updatedAt: new Date('2026-12-21') })])).size).toBe(0);
+    // A change to what the AI sees makes the score stale...
+    expect((await savedScores('u1', p, [job('j1', { title: 'Backend Dev' })])).size).toBe(0);
     expect((await savedScores('u1', aiProfile({ ...user, skills: ['Java'] }), [j])).size).toBe(0);
+    // ...but a counter moving updatedAt (an "Apply on company site" click) does not.
+    expect((await savedScores('u1', p, [job('j1', { updatedAt: new Date('2026-12-28'), applyClickCount: 5 })])).get('j1').score).toBe(77);
+  });
+
+  it('a missing or non-numeric score is no score, never 0', () => {
+    const m = readScores({ scores: [{ i: 0, score: null }, { i: 1, score: '' }, { i: 2, score: true }, { i: 3, score: '64', skills: null }] }, 4);
+    expect([...m.keys()]).toEqual([3]);
+    expect(m.get(3)).toMatchObject({ score: 64, parts: { skills: null } });
   });
 
   it('puts the AI score on a feed item, or marks it as the code score', () => {
