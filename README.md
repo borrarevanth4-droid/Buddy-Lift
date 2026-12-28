@@ -62,9 +62,6 @@ this repository is my work:
 - **Front end:** the feed, Post a Referral flow, phone layout, dark mode and installable app.
 - **Operations:** Supabase and Vercel setup, the separate test environment, email providers and DNS.
 
-I used AI coding assistants (Claude Code) throughout, to write and review code; I decided what to
-build, checked the changes, and tested them on the test site before anything went live.
-
 ## Key features
 
 **AI-assisted profiles and posts**
