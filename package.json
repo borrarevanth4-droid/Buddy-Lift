@@ -1,0 +1,52 @@
+{
+  "name": "buddylift",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "Invite-only job referral network (live version at buddylift.in)",
+  "scripts": {
+    "dev": "next dev -p 5185",
+    "build": "prisma generate && next build",
+    "start": "next start -p 5185",
+    "test": "vitest run --config vitest.config.mjs",
+    "test:e2e": "vitest run --config vitest.e2e.config.mjs",
+    "db:deploy": "node scripts/with-env.js prisma migrate deploy",
+    "db:status": "node scripts/with-env.js prisma migrate status",
+    "prisma:migrate": "node scripts/with-env.js prisma migrate dev",
+    "prisma:studio": "node scripts/with-env.js prisma studio",
+    "prisma:generate": "prisma generate",
+    "seed:admin": "node scripts/seed-admin.js",
+    "backfill:skills": "node scripts/with-env.js node --import ./scripts/alias-loader.mjs scripts/backfill-skill-keys.mjs",
+    "postinstall": "prisma generate",
+    "db:baseline": "node scripts/with-env.js prisma migrate resolve --applied 20260613191800_complete_migration_postgres"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.8.0",
+    "bcryptjs": "^3.0.3",
+    "cloudinary": "^2.5.1",
+    "dotenv": "^16.3.1",
+    "framer-motion": "^12.38.0",
+    "jose": "^6.2.12",
+    "lucide-react": "^1.14.0",
+    "next": "^15.5.28",
+    "pg": "^8.22.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tailwindcss": "^4.3.0",
+    "tesseract.js": "^7.0.0",
+    "unpdf": "^1.8.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.0",
+    "postcss": "^8.5.34",
+    "prisma": "^5.8.0",
+    "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "overrides": {
+    "postcss": "$postcss"
+  }
+}

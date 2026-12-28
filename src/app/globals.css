@@ -1,0 +1,309 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ===== BuddyLift Design System ===== */
+
+@theme {
+  /* Palette — Deep Teal #073B4C, Mint #2EC4B6, Off White #F5FAFA. The token names are older than the
+     colours ("forest" = the brand teal, "sage" = mint, "cream" = off-white), so every page follows them. */
+  --color-cream: #F5FAFA;
+  --color-cream-dark: #DDECEC;
+  --color-cream-medium: #C9E0E1;
+  --color-charcoal: #0C2C36;
+  --color-charcoal-light: #2A4A54;
+  --color-charcoal-muted: #5B7882;
+  --color-forest: #073B4C;
+  --color-forest-light: #0B5C6E;
+  --color-forest-dark: #04293A;
+  --color-forest-glow: #2EC4B6;
+  --color-sage: #2EC4B6;
+  --color-sage-light: #BDEEE9;
+  --color-mint: #2EC4B6;
+  --color-amber: #D4A276;
+  --color-amber-light: #E8C9A0;
+  --color-rose: #C97064;
+  --color-white: #FFFFFF;
+  --color-overlay: rgba(0, 0, 0, 0.45);
+  --color-gold: #C5A44E;
+  --color-gold-light: #F5E6B8;
+
+  /* Dark mode palette */
+  --color-dk-bg: #0A0A0B;
+  --color-dk-surface: #151517;
+  --color-dk-surface-2: #1E1E21;
+  --color-dk-border: #2C2C30;
+  --color-dk-text: #F2F2F3;
+  --color-dk-text-secondary: #B4B4BA;
+  --color-dk-text-muted: #8A8A92;
+
+  /* Typography */
+  --font-display: var(--font-outfit), 'Outfit', system-ui, sans-serif;
+  --font-body: var(--font-inter), 'Inter', system-ui, -apple-system, sans-serif;
+
+  /* Spacing */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-card: 0 2px 14px rgba(7, 59, 76, 0.06), 0 1px 3px rgba(7, 59, 76, 0.04);
+  --shadow-card-hover: 0 10px 32px rgba(7, 59, 76, 0.10), 0 2px 8px rgba(7, 59, 76, 0.05);
+  --shadow-elevated: 0 14px 44px rgba(7, 59, 76, 0.13), 0 4px 14px rgba(7, 59, 76, 0.06);
+  --shadow-modal: 0 24px 80px rgba(3, 32, 42, 0.25);
+  --shadow-dark-card: 0 2px 14px rgba(0, 0, 0, 0.35), 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+/* Dark mode is neutral black and grey, with no teal or green: the brand colour turns near-white
+   (text, icons, borders, tints). Success/warning colours keep their meaning. The logo keeps its colours. */
+.dark {
+  --color-forest: #EDEDEF;
+  --color-forest-light: #FFFFFF;
+  --color-forest-glow: #D4D4D8;
+  --color-sage: #D4D4D8;
+  --color-sage-light: #2C2C30;
+  --color-mint: #D4D4D8;
+}
+/* …and a solid near-white background takes dark text. */
+.dark .bg-forest { color: var(--color-dk-bg); }
+
+/* ===== Base Styles ===== */
+* { -webkit-tap-highlight-color: transparent; }
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--color-cream);
+  color: var(--color-charcoal);
+  min-height: 100dvh;
+  overflow-x: hidden;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.dark body, body.dark {
+  background-color: var(--color-dk-bg);
+  color: var(--color-dk-text);
+}
+
+/* Soft mint/teal light behind the glass. One fixed layer, painted once: no scrolling repaint and no
+   animation, so it costs nothing while scrolling (background-attachment: fixed would, on phones). */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60vmax 50vmax at 0% 0%, rgba(46, 196, 182, 0.16), transparent 60%),
+    radial-gradient(55vmax 45vmax at 100% 10%, rgba(7, 59, 76, 0.10), transparent 60%),
+    radial-gradient(60vmax 50vmax at 70% 100%, rgba(46, 196, 182, 0.10), transparent 60%);
+}
+.dark body::before {
+  background:
+    radial-gradient(60vmax 50vmax at 0% 0%, rgba(255, 255, 255, 0.04), transparent 60%),
+    radial-gradient(60vmax 50vmax at 70% 100%, rgba(255, 255, 255, 0.025), transparent 60%);
+}
+
+/* ===== Liquid glass =====
+   Cards and panels are frosted white (or deep teal in dark mode) over the background above, with a
+   bright top edge. Real blur (backdrop-filter) is kept for the few things that float over content:
+   navigation bars, dialogs and menus. Blurring every card makes long feeds stutter on phones. */
+.bg-white.border, .bg-white.rounded-2xl, .bg-white[class*="rounded-["] { background-color: rgba(255, 255, 255, 0.8); }
+.bg-dk-surface.border, .bg-dk-surface.rounded-2xl, .bg-dk-surface[class*="rounded-["] { background-color: rgba(21, 21, 23, 0.85); }
+
+.glass-chrome {
+  background: rgba(245, 250, 250, 0.72);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  backdrop-filter: blur(22px) saturate(1.8);
+  border-color: rgba(7, 59, 76, 0.08);
+}
+.dark .glass-chrome {
+  background: rgba(14, 14, 16, 0.74);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Press feedback like iOS: a quick, small squeeze. Transform only, so it never relays out the page. */
+button:not(:disabled), a[role="button"] { transition: transform 0.12s ease, background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease; }
+button:not(:disabled):active { transform: scale(0.97); }
+
+/* People who turn motion off in their phone settings get none. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); }
+
+/* ===== Scrollbar ===== */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-cream-medium); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--color-charcoal-muted); }
+
+/* ===== Utility Classes ===== */
+.glass-card {
+  background: rgba(245, 250, 250, 0.72);
+  backdrop-filter: blur(22px) saturate(1.8);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+.dark .glass-card {
+  background: rgba(14, 14, 16, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Primary buttons and brand marks: deep teal into a teal that leans to mint, with a soft mint glow.
+   Fixed colours (not the tokens), so they stay deep enough for white text in dark mode too. */
+.gradient-forest {
+  background: linear-gradient(135deg, #073B4C 0%, #0B6274 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.dark .gradient-forest {
+  background: linear-gradient(135deg, #2E2E33 0%, #45454C 100%);
+}
+.dark button.gradient-forest:not(:disabled):hover, .dark a.gradient-forest:hover {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+button.gradient-forest:not(:disabled):hover, a.gradient-forest:hover {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 24px rgba(46, 196, 182, 0.28);
+}
+.gradient-warm {
+  background: linear-gradient(135deg, var(--color-amber) 0%, var(--color-rose) 100%);
+}
+.gradient-gold {
+  background: linear-gradient(135deg, #C5A44E 0%, #E8C9A0 50%, #C5A44E 100%);
+}
+
+.dark .text-gradient-forest { background-image: linear-gradient(135deg, #FFFFFF 0%, #B4B4BA 100%); }
+.text-gradient-forest {
+  background: linear-gradient(135deg, #073B4C 0%, #1A9C93 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Surface helpers for dark mode cards */
+.surface-card {
+  background: var(--color-white);
+  border-color: var(--color-cream-dark);
+}
+.dark .surface-card {
+  background: var(--color-dk-surface);
+  border-color: var(--color-dk-border);
+}
+.surface-input {
+  background: var(--color-white);
+  border-color: var(--color-cream-dark);
+  color: var(--color-charcoal);
+}
+.dark .surface-input {
+  background: var(--color-dk-surface-2);
+  border-color: var(--color-dk-border);
+  color: var(--color-dk-text);
+}
+
+/* ===== Animation helpers ===== */
+@keyframes shimmer {
+  to { background-position: -200% 0; }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+.animate-float { animation: float 3s ease-in-out infinite; }
+
+/* ===== Safe area padding for mobile bottom nav ===== */
+.pb-safe {
+  padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+}
+@media (min-width: 1024px) {
+  .pb-safe { padding-bottom: 0; }
+}
+
+/* ===== Drag-drop zone ===== */
+.drop-zone {
+  border: 2px dashed var(--color-cream-medium);
+  transition: border-color 0.2s, background 0.2s;
+}
+.drop-zone:hover, .drop-zone.drag-over {
+  border-color: var(--color-forest-glow);
+  background: rgba(46, 196, 182, 0.05);
+}
+.dark .drop-zone {
+  border-color: var(--color-dk-border);
+}
+.dark .drop-zone:hover, .dark .drop-zone.drag-over {
+  border-color: var(--color-forest-glow);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* ===== Horizontal scrollers without a visible bar (tab rows on phones) ===== */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Keyboard focus: a mint ring, visible on glass and on teal. */
+:focus-visible { outline: 2px solid #2EC4B6; outline-offset: 2px; }
+
+/* Text selection in the brand colours. */
+::selection { background: rgba(46, 196, 182, 0.3); }
+.dark ::selection { background: rgba(255, 255, 255, 0.22); }
+
+/* Pill-shaped primary buttons everywhere (liquid glass style). */
+button.gradient-forest, a.gradient-forest[role="button"] { border-radius: 9999px; }
+
+/* ===== Installed app (Add to Home Screen / Install app) ===== */
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* iPhone zooms the page when a field under 16px is tapped; keep fields at 16px there so it never zooms. */
+@supports (-webkit-touch-callout: none) {
+  input, select, textarea { font-size: max(16px, 1em) !important; }
+}
+/* Full-screen app: no rubber-band bounce or pull-to-refresh past the page edges, no text-select on taps of buttons. */
+@media (display-mode: standalone) {
+  html, body { overscroll-behavior-y: none; }
+  button, nav a { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+}
+
+/* Pop-ups: the page behind stays still while one is open (phones included); only the pop-up scrolls,
+   and scrolling past its end never moves the page. */
+html:has(body > [data-modal-root]:not(:empty)),
+html:has([aria-modal="true"]),
+html:has(body > [data-modal-root]:not(:empty)) body,
+html:has([aria-modal="true"]) body {
+  overflow: hidden;
+}
+[data-modal-root] > *, [data-modal-root] .overflow-y-auto, [aria-modal="true"], [aria-modal="true"] .overflow-y-auto {
+  overscroll-behavior: contain;
+}
+
+/* Pop-ups are solid: the see-through "glass" cards above would let the page show through them. */
+[data-modal-root] .bg-white, [aria-modal="true"] .bg-white, [aria-modal="true"].bg-white { background-color: #fff; }
+[data-modal-root] .bg-dk-surface, [aria-modal="true"] .bg-dk-surface, [aria-modal="true"].bg-dk-surface { background-color: var(--color-dk-surface); }
+
+/* ===== Phones: no zoom-in when a text box is tapped =====
+   iPhone Safari zooms the whole page into any text box whose text is under 16px, and the page then
+   stays zoomed and slides sideways. 16px on phones and touch screens stops that. */
+@media (max-width: 767px), (pointer: coarse) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+/* ===== Bigger tap area for small links and switches, same look =====
+   An invisible area around the element (about 44px tall in total) so a thumb doesn't miss it. */
+/* The element itself must be positioned (relative/absolute) for this to sit around it. */
+.tap-target::before {
+  content: '';
+  position: absolute;
+  inset: -10px -6px;
+}
